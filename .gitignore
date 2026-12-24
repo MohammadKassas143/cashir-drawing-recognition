@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Test footage
+videos/
+runs/
+crops/
+
+# Secrets
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Stock weights, ultralytics downloads them on demand
+yolo11n.pt
