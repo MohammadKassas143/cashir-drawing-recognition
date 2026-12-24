@@ -29,7 +29,13 @@ else:
 # on footage at the same resolution as the live stream.
 ROI = (0, 290, 220, 426)
 
-# Open/closed classifier trained on drawer crops (train_roi_kaggle.ipynb)
+# Switch between open and closed only after this many frames in a row agree, so one wrong frame
+# is not an alarm. 5 frames = 0.17 s at 30 fps; lower it if the live camera sends fewer.
+SWITCH_FRAMES = 5
+
+# Open/closed classifier (YOLO26x-cls). Not in git: trained on store footage. To make it, run this on your own
+# crops, then copy runs/classify/drawer_roi/weights/best.pt here as drawer_cls.pt:
+# uv run yolo classify train data=crops model=yolo26x-cls.pt epochs=30 imgsz=224 name=drawer_roi exist_ok=True
 model = YOLO("drawer_cls.pt")
 
 for source in sources:
@@ -43,6 +49,7 @@ for source in sources:
 
     print("Watching the drawer... Press 'q' to stop.")
 
+    state, streak = "closed", 0
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -56,11 +63,18 @@ for source in sources:
         x1, y1, x2, y2 = ROI
         probs = model(frame[y1:y2, x1:x2], verbose=False)[0].probs
         label = model.names[probs.top1]
+        conf = probs.top1conf
+
+        streak = streak + 1 if label != state else 0
+        if streak >= SWITCH_FRAMES:
+            state, streak = label, 0
+        elif streak:
+            conf = 1 - conf  # two classes: confidence in the state still shown
 
         # Red box when open, green when closed
-        color = (0, 0, 255) if label == "open" else (0, 200, 0)
+        color = (0, 0, 255) if state == "open" else (0, 200, 0)
         cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-        cv2.putText(frame, f"{label} {probs.top1conf:.2f}", (x1 + 4, y1 + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+        cv2.putText(frame, f"{state} {conf:.2f}", (x1 + 4, y1 + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
         # Display the result
         cv2.imshow("Cash drawer", frame)

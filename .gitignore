@@ -13,12 +13,17 @@ wheels/
 videos/
 runs/
 crops/
+*.mp4
 
 # Secrets
 .env
 
+# Claude Code local settings
+.claude/
+
 # Jupyter
 .ipynb_checkpoints/
 
-# Stock weights, ultralytics downloads them on demand
-yolo11n.pt
+# Model weights
+*.pt
+weights/
